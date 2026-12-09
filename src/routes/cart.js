@@ -526,6 +526,44 @@ router.patch('/items/:id', requireAuth, (req, res) => {
   return res.json({ item: formatItemRow(updated) });
 });
 
+// POST /api/items/bulk-delete — Delete selected items (or all archived items) for current user
+router.post('/items/bulk-delete', requireAuth, (req, res) => {
+  const { ids, allArchived } = req.body || {};
+
+  if (allArchived === true) {
+    const info = db.prepare(`DELETE FROM cart_items WHERE user_id = ? AND in_cart = 0`).run(req.user.id);
+    return res.json({ ok: true, deletedCount: info.changes });
+  }
+
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'No item IDs provided.' });
+  }
+
+  const cleanIds = ids
+    .map((x) => Number(x))
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 500);
+
+  if (cleanIds.length === 0) {
+    return res.status(400).json({ error: 'No valid item IDs provided.' });
+  }
+
+  const delStmt = db.prepare(`DELETE FROM cart_items WHERE id = ? AND user_id = ?`);
+  let deletedCount = 0;
+  db.exec('BEGIN');
+  try {
+    for (const id of cleanIds) {
+      deletedCount += delStmt.run(id, req.user.id).changes;
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return res.json({ ok: true, deletedCount });
+});
+
 // DELETE /api/items/:id
 router.delete('/items/:id', requireAuth, (req, res) => {
   const itemId = Number(req.params.id);

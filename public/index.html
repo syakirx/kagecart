@@ -196,6 +196,17 @@
         </div>
       </section>
 
+      <!-- Archived Bulk Action Bar -->
+      <section id="archivedBulkBar" class="admin-bar hidden" style="margin-bottom: 12px; padding: 12px 18px;">
+        <label style="display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; cursor:pointer; margin:0;">
+          <input id="chkSelectAllArchived" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand); cursor:pointer;">
+          <span id="archivedSelectLabel">Select All Archived</span>
+        </label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="btnDeleteSelectedArchived" class="btn btn-danger btn-sm" type="button" disabled>🗑 Delete Selected (0)</button>
+        </div>
+      </section>
+
       <!-- Items Table/List -->
       <section class="items-card">
         <div class="item-row item-header" id="itemsHeader">

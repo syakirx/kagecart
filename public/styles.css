@@ -838,7 +838,7 @@ a:hover {
 
 .item-row {
   display: grid;
-  grid-template-columns: 60px minmax(220px, 2.2fr) 150px 150px 145px 120px;
+  grid-template-columns: 84px minmax(220px, 2.2fr) 150px 150px 145px 120px;
   align-items: center;
   gap: 16px;
   padding: 16px 20px;
@@ -866,6 +866,20 @@ a:hover {
 
 .item-header:hover {
   background: var(--surface-muted);
+}
+
+.thumb-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.item-chk {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .thumb {

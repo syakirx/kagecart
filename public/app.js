@@ -9,6 +9,7 @@
     region: 'ALL',
     search: '',
     sort: 'updated',
+    selectedArchivedIds: new Set(),
     activeHistoryItemId: null,
     spending: {
       orders: [],
@@ -410,9 +411,31 @@
     }
   }
 
+  function updateArchivedBulkBar() {
+    const bar = $('archivedBulkBar');
+    if (!bar) return;
+    const isArchived = state.status === 'archived' && state.items.length > 0;
+    bar.classList.toggle('hidden', !isArchived);
+    if (!isArchived) return;
+
+    const visibleIds = new Set(state.items.map((i) => i.id));
+    for (const id of [...state.selectedArchivedIds]) {
+      if (!visibleIds.has(id)) state.selectedArchivedIds.delete(id);
+    }
+
+    const selCount = state.selectedArchivedIds.size;
+    const allSelected = state.items.length > 0 && selCount === state.items.length;
+    $('chkSelectAllArchived').checked = allSelected;
+    $('archivedSelectLabel').textContent = `Select All (${state.items.length} archived)`;
+    const delBtn = $('btnDeleteSelectedArchived');
+    delBtn.textContent = `🗑 Delete Selected (${selCount})`;
+    delBtn.disabled = selCount === 0;
+  }
+
   function renderItems() {
     const container = $('itemsContainer');
     const header = $('itemsHeader');
+    updateArchivedBulkBar();
 
     if (state.items.length === 0) {
       header.classList.add('hidden');
@@ -459,9 +482,15 @@
         ? `<img class="thumb" src="${escapeHtml(safeImg)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=thumb>${safeInit}</div>'">`
         : `<div class="thumb">${safeInit}</div>`;
 
+      const isArchivedTab = state.status === 'archived';
+      const isChecked = isArchivedTab && state.selectedArchivedIds.has(item.id);
+      const chkHtml = isArchivedTab
+        ? `<input class="item-chk" type="checkbox" data-archive-chk="${item.id}" ${isChecked ? 'checked' : ''}>`
+        : '';
+
       return `
         <div class="item-row" data-item-id="${item.id}">
-          <div>${thumbHtml}</div>
+          <div class="thumb-wrap">${chkHtml}${thumbHtml}</div>
           <div>
             <div class="item-title" data-action="history">${escapeHtml(item.name)}</div>
             <div class="item-meta">
@@ -1193,7 +1222,46 @@
     document.querySelectorAll('#statusPills .pill').forEach((p) => p.classList.remove('active'));
     pill.classList.add('active');
     state.status = pill.getAttribute('data-status');
+    state.selectedArchivedIds.clear();
     loadItems();
+  });
+
+  $('chkSelectAllArchived')?.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      state.items.forEach((i) => state.selectedArchivedIds.add(i.id));
+    } else {
+      state.selectedArchivedIds.clear();
+    }
+    document.querySelectorAll('[data-archive-chk]').forEach((cb) => {
+      cb.checked = e.target.checked;
+    });
+    updateArchivedBulkBar();
+  });
+
+  $('btnDeleteSelectedArchived')?.addEventListener('click', async () => {
+    const ids = [...state.selectedArchivedIds];
+    if (ids.length === 0) return;
+    if (!confirm(`Permanently delete ${ids.length} archived item${ids.length === 1 ? '' : 's'} and their price history?`)) return;
+    try {
+      const res = await api('/api/items/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ ids })
+      });
+      state.selectedArchivedIds.clear();
+      showToast(`Deleted ${res.deletedCount} archived item${res.deletedCount === 1 ? '' : 's'}`);
+      await Promise.all([loadItems(), loadAlerts()]);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $('itemsContainer').addEventListener('change', (e) => {
+    const cb = e.target.closest('[data-archive-chk]');
+    if (!cb) return;
+    const id = Number(cb.getAttribute('data-archive-chk'));
+    if (cb.checked) state.selectedArchivedIds.add(id);
+    else state.selectedArchivedIds.delete(id);
+    updateArchivedBulkBar();
   });
 
   $('regionFilter').addEventListener('change', (e) => {
