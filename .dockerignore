@@ -4,6 +4,5 @@ data/
 .DS_Store
 *.log
 README.md
-sync-from-root.sh
 docker-compose.yml
 Dockerfile
