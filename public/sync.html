@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syncing Cart — KageCart</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .sync-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .sync-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .sync-icon.ok {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .sync-icon.err {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    .drop-list {
+      text-align: left;
+      margin: 16px 0;
+      padding: 12px 14px;
+      background: var(--green-soft);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 10px;
+      font-size: 13px;
+      color: #a7f3d0;
+    }
+  </style>
+</head>
+<body>
+  <div class="sync-card">
+    <div id="syncIcon" class="sync-icon">⏳</div>
+    <h2 id="syncTitle" style="margin: 0 0 8px;">Syncing your Shopee cart…</h2>
+    <p id="syncDesc" style="margin: 0 0 20px; color: var(--text-secondary); font-size: 14px;">
+      Comparing current cart prices against your history.
+    </p>
+    <div id="dropList" class="drop-list hidden"></div>
+    <a href="/" class="btn btn-primary">Open Dashboard</a>
+  </div>
+
+  <script>
+    (async function () {
+      const icon = document.getElementById('syncIcon');
+      const title = document.getElementById('syncTitle');
+      const desc = document.getElementById('syncDesc');
+      const dropList = document.getElementById('dropList');
+
+      function fail(msg) {
+        icon.textContent = '⚠️';
+        icon.className = 'sync-icon err';
+        title.textContent = 'Sync Failed';
+        desc.textContent = msg;
+      }
+
+      async function runSync(token, payload) {
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'X-Sync-Token': token } : {})
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          fail(data.error || `Server responded with ${res.status}`);
+          return;
+        }
+
+        icon.textContent = '✅';
+        icon.className = 'sync-icon ok';
+        const parts = [];
+        if (data.syncedCount > 0) parts.push(`${data.syncedCount} Cart Item${data.syncedCount === 1 ? '' : 's'}`);
+        if (data.ordersSynced > 0) parts.push(`${data.ordersSynced} Order${data.ordersSynced === 1 ? '' : 's'}`);
+        title.textContent = `Synced ${parts.join(' & ')} (${data.region})`;
+
+        const descParts = [];
+        if (data.syncedCount > 0) {
+          descParts.push(`Cart: ${data.newCount} new, ${data.updatedCount} updated, ${data.dropsFound} price drop${data.dropsFound === 1 ? '' : 's'}`);
+        }
+        if (data.ordersSynced > 0) {
+          descParts.push(`Spending: ${data.ordersNew} new order${data.ordersNew === 1 ? '' : 's'} recorded`);
+        }
+        desc.textContent = descParts.join(' • ');
+
+        if (data.drops && data.drops.length > 0) {
+          dropList.classList.remove('hidden');
+          dropList.innerHTML = '<strong>🔥 Price Drops Detected:</strong><ul style="margin:6px 0 0 18px;padding:0;">' +
+            data.drops.map((d) =>
+              `<li>${d.name} (${d.symbol}${d.oldPrice} → <strong>${d.symbol}${d.newPrice}</strong>, ${d.percentChange}%)</li>`
+            ).join('') + '</ul>';
+        }
+
+        const redirectTarget = (data.syncedCount === 0 && data.ordersSynced > 0) ? '/#spending' : '/';
+        setTimeout(() => {
+          window.location.href = redirectTarget;
+        }, data.dropsFound > 0 ? 4000 : 2000);
+      }
+
+      try {
+        const hash = window.location.hash.replace(/^#/, '');
+        const params = new URLSearchParams(hash);
+        const token = params.get('token');
+        const rawData = params.get('data');
+
+        if (rawData) {
+          const payload = JSON.parse(rawData);
+          history.replaceState(null, '', '/sync');
+          await runSync(token, payload);
+          return;
+        }
+
+        // Large payload mode via window.opener postMessage handshake
+        if (window.opener) {
+          let received = false;
+          window.addEventListener('message', async (ev) => {
+            if (received || !ev.data || ev.data.type !== 'CP_SYNC') return;
+            received = true;
+            try {
+              await runSync(ev.data.token, ev.data.payload);
+            } catch (err) {
+              fail(err.message || 'Could not process cart payload.');
+            }
+          });
+          window.opener.postMessage({ type: 'CP_READY' }, '*');
+          setTimeout(() => {
+            if (!received) fail('Timed out waiting for Shopee tab to send data. Please try clicking the bookmarklet again.');
+          }, 90000);
+          return;
+        }
+
+        fail('No cart payload found in URL. Please click the bookmarklet from your Shopee Cart page.');
+      } catch (err) {
+        fail(err.message || 'Could not process cart payload.');
+      }
+    })();
+  </script>
+</body>
+</html>

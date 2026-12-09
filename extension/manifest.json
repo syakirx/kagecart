@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "KageCart — Shopee Cart, Vouchers & Spending Sync",
+  "version": "1.1.0",
+  "description": "Automatically monitors Shopee cart prices (including vouchers/coupons) and syncs all-time spending to your KageCart server. Works cleanly with uBlock Origin.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://shopee.com.my/*",
+    "https://shopee.sg/*",
+    "https://shopee.co.id/*",
+    "https://shopee.ph/*",
+    "https://shopee.co.th/*",
+    "https://shopee.vn/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://shopee.com.my/*",
+        "https://shopee.sg/*",
+        "https://shopee.co.id/*",
+        "https://shopee.ph/*",
+        "https://shopee.co.th/*",
+        "https://shopee.vn/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["interceptor.js"],
+      "matches": [
+        "https://shopee.com.my/*",
+        "https://shopee.sg/*",
+        "https://shopee.co.id/*",
+        "https://shopee.ph/*",
+        "https://shopee.co.th/*",
+        "https://shopee.vn/*"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "KageCart Shopee Sync",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  }
+}

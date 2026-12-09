@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>KageCart Sync</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 340px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f97316 0%, #ee4d2d 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(238, 77, 45, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .logo svg { width: 17px; height: 17px; display: block; }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      font-size: 13px;
+      margin-bottom: 10px;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: #ee4d2d; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #f95b3b; }
+    .btn-secondary { background: #1e293b; color: #f8fafc; border-color: #334155; }
+    .btn-secondary:hover:not(:disabled) { background: #273449; }
+    .status {
+      font-size: 12px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #111827;
+      color: #cbd5e1;
+      border: 1px solid #1f2937;
+      line-height: 1.45;
+    }
+    .status.ok { background: rgba(16, 185, 129, 0.14); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .status.err { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.35); }
+    a { color: #f97316; text-decoration: none; font-weight: 600; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.5" fill="currentColor" stroke="none"/><path d="M2.5 4h2.8l2.2 11h10.2l2.3-8H6.2"/></svg></span>KageCart</div>
+    <a id="openDashLink" href="http://192.168.69.43:3456" target="_blank">Dashboard ↗</a>
+  </div>
+
+  <div class="card">
+    <label for="serverUrl">KageCart Server URL</label>
+    <input id="serverUrl" type="text" placeholder="http://192.168.69.43:3456">
+
+    <label for="syncToken">Personal Sync Token</label>
+    <input id="syncToken" type="password" placeholder="Paste token from KageCart">
+
+    <div class="row2">
+      <div>
+        <label for="region">Shopee Region</label>
+        <select id="region">
+          <option value="MY">Malaysia (MY)</option>
+          <option value="SG">Singapore (SG)</option>
+          <option value="ID">Indonesia (ID)</option>
+          <option value="PH">Philippines (PH)</option>
+          <option value="TH">Thailand (TH)</option>
+          <option value="VN">Vietnam (VN)</option>
+        </select>
+      </div>
+      <div>
+        <label for="interval">Auto-Check</label>
+        <select id="interval">
+          <option value="15">Every 15 min</option>
+          <option value="30">Every 30 min</option>
+          <option value="60">Every 1 hour</option>
+          <option value="180">Every 3 hours</option>
+          <option value="360">Every 6 hours</option>
+          <option value="720">Every 12 hours</option>
+          <option value="0">Manual only</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="btnSave" class="btn btn-secondary" style="margin-bottom:0;">Save Settings</button>
+  </div>
+
+  <button id="btnSyncNow" class="btn btn-primary">⚡ Sync Cart &amp; Vouchers Now</button>
+  <button id="btnSyncAllOrders" class="btn btn-secondary">🧾 Full All-Time Orders Sync</button>
+
+  <div id="statusBox" class="status">Ready. Save your token, then click Sync!</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

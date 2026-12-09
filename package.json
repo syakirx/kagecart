@@ -1,0 +1,19 @@
+{
+  "name": "shopee-cart-monitor",
+  "version": "1.0.0",
+  "description": "Multi-user Shopee Shopping Cart Price Monitor with 1-click bookmarklet sync, price history charts, and drop alerts.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

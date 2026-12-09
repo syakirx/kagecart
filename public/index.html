@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>KageCart — Shopee Cart &amp; Spending Monitor</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- AUTH VIEW -->
+  <div id="authView" class="auth-shell hidden">
+    <section class="auth-hero">
+      <div class="brand-mark">
+        <span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.5" fill="currentColor" stroke="none"/><path d="M2.5 4h2.8l2.2 11h10.2l2.3-8H6.2"/></svg></span>
+        <span>KageCart</span>
+      </div>
+      <div>
+        <h1>Track every price drop in your Shopee cart.</h1>
+        <p>Sync your shopping cart in one click, monitor price history across regions, and get instant alerts when items hit your target price.</p>
+        <ul class="feature-list">
+          <li><span class="feature-dot">1</span><span><strong>Multi-user &amp; Private:</strong> Every user gets their own dashboard and personal sync token.</span></li>
+          <li><span class="feature-dot">2</span><span><strong>1-Click Bookmarklet:</strong> No browser extension required. Works directly from your logged-in Shopee cart tab.</span></li>
+          <li><span class="feature-dot">3</span><span><strong>Multi-Region Support:</strong> Auto-detects MY (RM), SG (S$), ID (Rp), PH (₱), TH (฿), and VN (₫).</span></li>
+          <li><span class="feature-dot">4</span><span><strong>Price Charts &amp; Target Alerts:</strong> See lowest/highest prices and highlight deals immediately.</span></li>
+        </ul>
+      </div>
+      <div style="font-size: 13px; color: #94a3b8;">Self-hosted Node.js + SQLite • Zero Shopee passwords stored</div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="brand-mark" style="margin-bottom: 20px;">
+          <span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.5" fill="currentColor" stroke="none"/><path d="M2.5 4h2.8l2.2 11h10.2l2.3-8H6.2"/></svg></span>
+          <span>KageCart</span>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tabLogin" class="auth-tab active" type="button">Sign In</button>
+          <button id="tabRegister" class="auth-tab" type="button">Create Account</button>
+        </div>
+
+        <div id="authError" class="alert-box alert-error hidden"></div>
+
+        <!-- Login Form -->
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginIdentifier">Email</label>
+            <input id="loginIdentifier" class="input" type="text" placeholder="e.g. ali@example.com" required autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" class="input" type="password" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 6px;">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="hidden">
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" class="input" type="email" placeholder="e.g. ali@example.com" required autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="regDisplay">Display Name</label>
+            <input id="regDisplay" class="input" type="text" placeholder="e.g. Ali">
+          </div>
+          <div class="field">
+            <label for="regRegion">Default Shopee Region</label>
+            <select id="regRegion" class="select">
+              <option value="MY">Malaysia (shopee.com.my — RM)</option>
+              <option value="SG">Singapore (shopee.sg — S$)</option>
+              <option value="ID">Indonesia (shopee.co.id — Rp)</option>
+              <option value="PH">Philippines (shopee.ph — ₱)</option>
+              <option value="TH">Thailand (shopee.co.th — ฿)</option>
+              <option value="VN">Vietnam (shopee.vn — ₫)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <input id="regPassword" class="input" type="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 6px;">Create Account</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="brand-mark">
+            <span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.5" fill="currentColor" stroke="none"/><path d="M2.5 4h2.8l2.2 11h10.2l2.3-8H6.2"/></svg></span>
+            <span>KageCart</span>
+          </div>
+          <nav class="nav-tabs" id="mainNavTabs">
+            <button class="nav-tab active" data-page="cart" type="button">Cart Monitor</button>
+            <button class="nav-tab" data-page="spending" type="button">Spending</button>
+            <button class="nav-tab" data-page="guide" type="button">Guide &amp; FAQ</button>
+            <button class="nav-tab hidden" id="navTabAdmin" data-page="admin" type="button">Admin</button>
+          </nav>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btnOpenBookmarklet" class="btn btn-primary btn-sm" type="button">⚡ Sync Shopee</button>
+          <button id="btnAddItem" class="btn btn-secondary btn-sm" type="button">+ Add Item</button>
+          <button id="btnAddOrder" class="btn btn-secondary btn-sm hidden" type="button">+ Add Purchase</button>
+          <select id="autoRefreshSelect" class="select" title="Dashboard Auto-Refresh" style="width:auto; padding:6px 10px; font-size:12px;">
+            <option value="0">↻ Refresh: Off</option>
+            <option value="15">↻ Every 15m</option>
+            <option value="30">↻ Every 30m</option>
+            <option value="60">↻ Every 60m</option>
+          </select>
+          <button id="btnAlerts" class="icon-btn" type="button" title="Price Drop Alerts">
+            🔔
+            <span id="alertBadge" class="badge-count hidden">0</span>
+          </button>
+          <div class="user-pill">
+            <span id="userAvatar" class="avatar">U</span>
+            <span id="userNameLabel">User</span>
+          </div>
+          <button id="btnLogout" class="btn btn-ghost btn-sm" type="button">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="pageCart" class="container">
+      <!-- KPI Row -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Est. Final Cart Total</div>
+          <div id="kpiCartTotal" class="kpi-value">—</div>
+          <div id="kpiLastSync" class="kpi-sub">Not synced yet</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tracked Items</div>
+          <div id="kpiItemCount" class="kpi-value">0</div>
+          <div id="kpiArchivedCount" class="kpi-sub">0 archived</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Recent Price Drops</div>
+          <div id="kpiDrops" class="kpi-value green">0</div>
+          <div id="kpiTargets" class="kpi-sub">0 target prices hit</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Voucher &amp; Peak Savings</div>
+          <div id="kpiSavings" class="kpi-value green">—</div>
+          <div id="kpiVoucherSavings" class="kpi-sub">Across active cart items</div>
+        </div>
+      </section>
+
+      <!-- Unread Alerts Banner -->
+      <section id="alertsBanner" class="alerts-strip hidden">
+        <div class="alerts-strip-text" id="alertsBannerText"></div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btnViewAlertsBanner" class="btn btn-secondary btn-sm" type="button">View Alerts</button>
+          <button id="btnDismissAlerts" class="btn btn-ghost btn-sm" type="button">Mark All Read</button>
+        </div>
+      </section>
+
+      <!-- Toolbar -->
+      <section class="toolbar">
+        <div class="status-pills" id="statusPills">
+          <button class="pill active" data-status="active" type="button">In Cart</button>
+          <button class="pill" data-status="drops" type="button">Price Drops</button>
+          <button class="pill" data-status="targets" type="button">Target Hit</button>
+          <button class="pill" data-status="archived" type="button">Archived</button>
+        </div>
+
+        <div class="toolbar-right">
+          <input id="searchInput" class="input search-input" type="search" placeholder="Search product or shop...">
+          <select id="regionFilter" class="select" style="width: auto;">
+            <option value="ALL">All Regions</option>
+            <option value="MY">MY (RM)</option>
+            <option value="SG">SG (S$)</option>
+            <option value="ID">ID (Rp)</option>
+            <option value="PH">PH (₱)</option>
+            <option value="TH">TH (฿)</option>
+            <option value="VN">VN (₫)</option>
+          </select>
+          <select id="sortSelect" class="select" style="width: auto;">
+            <option value="updated">Recently Updated</option>
+            <option value="drop">Biggest Drop %</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Items Table/List -->
+      <section class="items-card">
+        <div class="item-row item-header" id="itemsHeader">
+          <div></div>
+          <div>Product</div>
+          <div>Final Price</div>
+          <div>Low / High Range</div>
+          <div>Target Price</div>
+          <div style="text-align: right;">Actions</div>
+        </div>
+        <div id="itemsContainer"></div>
+      </section>
+    </main>
+
+    <!-- SPENDING PAGE -->
+    <main id="pageSpending" class="container hidden">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Spent (All-Time)</div>
+          <div id="kpiSpendAllTime" class="kpi-value">—</div>
+          <div id="kpiSpendOrdersCount" class="kpi-sub">0 completed orders</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Spent This Year</div>
+          <div id="kpiSpendYear" class="kpi-value">—</div>
+          <div id="kpiSpendYearCount" class="kpi-sub">0 orders this year</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Spent This Month</div>
+          <div id="kpiSpendMonth" class="kpi-value">—</div>
+          <div id="kpiSpendMonthCount" class="kpi-sub">0 orders this month</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Average Order Value</div>
+          <div id="kpiSpendAvg" class="kpi-value">—</div>
+          <div class="kpi-sub">Across paid orders</div>
+        </div>
+      </section>
+
+      <section class="analytics-grid" id="spendingAnalytics">
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Monthly Spending Trend</span>
+            <span id="spendChartRegionBadge" class="tag tag-region">MY</span>
+          </div>
+          <div id="spendingBarChart"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Top Shops</span>
+          </div>
+          <div id="topShopsList"></div>
+        </div>
+      </section>
+
+      <section class="toolbar">
+        <div class="status-pills" id="spendStatusPills">
+          <button class="pill active" data-spend-status="in_progress" type="button">In Progress</button>
+          <button class="pill" data-spend-status="paid" type="button">Paid Orders</button>
+          <button class="pill" data-spend-status="completed" type="button">Completed</button>
+          <button class="pill" data-spend-status="cancelled" type="button">Cancelled / Refunded</button>
+        </div>
+
+        <div class="toolbar-right">
+          <input id="spendSearchInput" class="input search-input" type="search" placeholder="Search orders or shops...">
+          <select id="spendYearFilter" class="select" style="width: auto;">
+            <option value="ALL">All Years</option>
+          </select>
+          <select id="spendRegionFilter" class="select" style="width: auto;">
+            <option value="ALL">All Regions</option>
+            <option value="MY">MY (RM)</option>
+            <option value="SG">SG (S$)</option>
+            <option value="ID">ID (Rp)</option>
+            <option value="PH">PH (₱)</option>
+            <option value="TH">TH (฿)</option>
+            <option value="VN">VN (₫)</option>
+          </select>
+          <button id="btnExportSpending" class="btn btn-secondary btn-sm" type="button">⬇ Export CSV</button>
+        </div>
+      </section>
+
+      <section class="items-card">
+        <div class="order-row order-header" id="ordersHeader">
+          <div>Date</div>
+          <div>Order / Items</div>
+          <div>Shop</div>
+          <div>Status</div>
+          <div>Total Paid</div>
+          <div style="text-align: right;">Del</div>
+        </div>
+        <div id="ordersContainer"></div>
+      </section>
+    </main>
+
+    <!-- GUIDE & FAQ PAGE -->
+    <main id="pageGuide" class="container hidden">
+      <section class="guide-hero">
+        <div>
+          <h1>Welcome to KageCart — Your Shopee Wingman 🛒✨</h1>
+          <p>Never overpay for something sitting in your cart again. Track real after-voucher prices, catch sneaky price hikes, and see your entire Shopee spending history in one dark-mode cockpit.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="/api/extension/download" class="btn btn-primary" download="kagecart-extension.zip">⬇ Download Extension (.zip)</a>
+          <button id="btnGuideCopyToken" class="btn btn-secondary" type="button">🔑 Copy My Sync Token</button>
+        </div>
+      </section>
+
+      <section class="guide-cards">
+        <div class="guide-card">
+          <span class="guide-card-emoji">🎟</span>
+          <h3>True Final Prices</h3>
+          <p>KageCart doesn't stop at the sticker price—it checks your Shop &amp; Platform vouchers so you see the <strong>real checkout price</strong> with green <code>🎟</code> savings badges.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-card-emoji">📉</span>
+          <h3>Automatic Alerts</h3>
+          <p>Set a <strong>Target Price</strong> on any item, pick an auto-check interval in the extension (15m–12h), and turn on <strong>↻ Auto-Refresh</strong> to spot <span style="color:var(--green);font-weight:700;">green drops</span> &amp; <span style="color:var(--red);font-weight:700;">red hikes</span>.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-card-emoji">🧾</span>
+          <h3>All-Time Spending &amp; Excel</h3>
+          <p>Run <strong>Full All-Time Orders Sync</strong> once to pull years of In Progress, Completed, and Refunded orders—then hit <strong>⬇ Export CSV</strong> anytime for Excel or Sheets.</p>
+        </div>
+      </section>
+
+      <section class="panel-card" style="margin-bottom: 20px;">
+        <div class="panel-title">
+          <span>🚀 60-Second Extension Setup</span>
+          <span class="tag tag-drop">uBlock Origin Friendly • Zero Popups</span>
+        </div>
+
+        <div class="browser-tabs" id="guideBrowserTabs">
+          <button class="browser-tab active" data-browser="edge" type="button">Microsoft Edge</button>
+          <button class="browser-tab" data-browser="chrome" type="button">Chrome / Brave / Arc</button>
+          <button class="browser-tab" data-browser="firefox" type="button">Mozilla Firefox</button>
+          <button class="browser-tab" data-browser="safari" type="button">macOS Safari</button>
+          <button class="browser-tab" data-browser="mobile" type="button">📱 iPhone &amp; Android</button>
+        </div>
+
+        <div id="guideBrowserEdge">
+          <ol class="steps-list">
+            <li><span class="step-num">1</span><span>Click <strong>⬇ Download Extension (.zip)</strong> above and <strong>unzip</strong> it into a permanent folder (don't delete that folder!).</span></li>
+            <li><span class="step-num">2</span><span>Open <code>edge://extensions</code>, flip on <strong>Developer mode</strong> (left sidebar), and click <strong>Load unpacked</strong>.</span></li>
+            <li><span class="step-num">3</span><span>Select the <strong>unzipped <code>kagecart-extension</code> folder</strong> (the one containing <code>manifest.json</code>—not the `.zip` file).</span></li>
+            <li><span class="step-num">4</span><span>Pin the orange <strong>KageCart</strong> cart icon in Edge's toolbar, paste your Server URL &amp; Sync Token, choose your auto-check schedule (e.g. <strong>Every 15 min</strong>), and hit <strong>⚡ Sync Cart &amp; Vouchers Now</strong>!</span></li>
+          </ol>
+        </div>
+
+        <div id="guideBrowserChrome" class="hidden">
+          <ol class="steps-list">
+            <li><span class="step-num">1</span><span>Download and <strong>unzip</strong> <code>kagecart-extension.zip</code> into a folder you'll keep.</span></li>
+            <li><span class="step-num">2</span><span>Open <code>chrome://extensions</code> (works on Brave, Arc &amp; Vivaldi too), enable <strong>Developer mode</strong> (top-right), and click <strong>Load unpacked</strong>.</span></li>
+            <li><span class="step-num">3</span><span>Pick the unzipped <code>kagecart-extension</code> folder and pin the orange <strong>KageCart</strong> icon to your toolbar.</span></li>
+            <li><span class="step-num">4</span><span>Click the icon, paste your Server URL &amp; Sync Token, pick your Auto-Check interval, and click <strong>⚡ Sync Cart &amp; Vouchers Now</strong> (or <strong>🧾 Full All-Time Orders Sync</strong> for your full history).</span></li>
+          </ol>
+        </div>
+
+        <div id="guideBrowserFirefox" class="hidden">
+          <ol class="steps-list">
+            <li><span class="step-num">1</span><span>Download and <strong>unzip</strong> <code>kagecart-extension.zip</code>.</span></li>
+            <li><span class="step-num">2</span><span>Open <code>about:debugging#/runtime/this-firefox</code> in Firefox and click <strong>Load Temporary Add-on…</strong>.</span></li>
+            <li><span class="step-num">3</span><span>Select <code>manifest.json</code> inside the unzipped folder, then click the orange <strong>KageCart</strong> icon and save your Server URL &amp; Sync Token.</span></li>
+            <li><span class="step-num">4</span><span><em>Heads up:</em> Standard Firefox clears temporary add-ons on restart. For permanent install without re-loading, use <strong>Firefox Developer Edition</strong> (<code>xpinstall.signatures.required = false</code> in <code>about:config</code>).</span></li>
+          </ol>
+        </div>
+
+        <div id="guideBrowserSafari" class="hidden">
+          <ol class="steps-list">
+            <li><span class="step-num">1</span><span><strong>Easiest way:</strong> Safari on macOS doesn't load unpacked Chrome extensions directly. Use Edge or Chrome for background auto-sync, and view KageCart anytime in Safari!</span></li>
+            <li><span class="step-num">2</span><span><strong>Manual sync in Safari:</strong> Open <strong>⚡ Sync Shopee → Alternative: 1-Click Bookmarklet</strong>, drag <strong>🛒 Sync Shopee Cart</strong> to your Safari Favorites bar, allow popups for Shopee, and click it on your Shopee Cart page.</span></li>
+            <li><span class="step-num">3</span><span><em>Power-user option (macOS with Xcode):</em> Run <code>xcrun safari-web-extension-converter /path/to/kagecart-extension</code> to wrap it as a native Safari extension.</span></li>
+          </ol>
+        </div>
+
+        <div id="guideBrowserMobile" class="hidden">
+          <p style="margin: 0 0 12px; font-size: 13px; color: var(--text-secondary);">
+            <strong>Heads up for Mobile Users:</strong> Neither <strong>iPhone Safari</strong> nor <strong>Android Chrome</strong> supports unpacked desktop extensions or background auto-polling. For <em>automatic</em> price checks, run the extension on a desktop browser (Edge/Chrome)—your phone will always show the latest synced prices and spending!
+          </p>
+
+          <h4 style="margin: 14px 0 8px; font-size: 14px;">🍎 iPhone &amp; iPad (Safari)</h4>
+          <ol class="steps-list" style="margin-top: 6px;">
+            <li><span class="step-num">1</span><span><strong>Install as an App:</strong> Open KageCart in Safari, tap the <strong>Share</strong> icon → <strong>Add to Home Screen</strong>. It launches with the orange KageCart icon like a native app.</span></li>
+            <li><span class="step-num">2</span><span><strong>Manual Sync without a PC (Bookmarklet):</strong> Copy the bookmarklet URL from <strong>⚡ Sync Shopee → Alternative: 1-Click Bookmarklet</strong> and save it as a Safari Favorite.</span></li>
+            <li><span class="step-num">3</span><span>In <strong>iPhone Settings → Safari</strong>, turn <strong>Block Pop-ups OFF</strong>. Open <code>shopee.com.my/cart</code> in Safari, tap <strong>aA → Request Desktop Website</strong> (so it doesn't jump to the Shopee app), and tap your saved bookmarklet to sync!</span></li>
+          </ol>
+
+          <h4 style="margin: 16px 0 8px; font-size: 14px;">🤖 Android (Chrome Mobile)</h4>
+          <ol class="steps-list" style="margin-top: 6px;">
+            <li><span class="step-num">1</span><span><strong>Install as an App:</strong> Open KageCart in Chrome, tap <strong>⋮ (Menu) → Add to Home screen</strong> for 1-tap access to your cart prices, alerts, and spending.</span></li>
+            <li><span class="step-num">2</span><span><strong>Manual Sync without a PC (Bookmarklet):</strong> Copy the bookmarklet URL from <strong>⚡ Sync Shopee → Alternative: 1-Click Bookmarklet</strong>, bookmark any page, then edit that bookmark—name it <code>Sync Shopee</code> and paste the copied URL into the URL field.</span></li>
+            <li><span class="step-num">3</span><span>Open <code>shopee.com.my/cart</code> in Chrome, tap <strong>⋮ → Desktop site</strong>, then tap the address bar, type <code>Sync Shopee</code>, and tap the bookmarklet from the dropdown to sync! <em>(Allow pop-ups for Shopee if prompted.)</em></span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section style="margin-bottom: 24px;">
+        <h2 style="font-size: 18px; margin: 0 0 12px;">🤔 Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>🔒 Do you ever see or store my Shopee password?</summary>
+            <p><strong>Never!</strong> Your KageCart login is completely separate from Shopee. The browser extension simply reads your cart and orders from the Shopee session you're already signed into in your own browser—so your Shopee password, 2FA, and OTP never touch the KageCart server.</p>
+          </details>
+          <details class="faq-item">
+            <summary>🛡 Will KageCart fight with my uBlock Origin or ad-blocker?</summary>
+            <p><strong>Nope!</strong> Keep uBlock Origin turned on. The KageCart extension syncs quietly in the background with zero popups, so uBlock won't get in its way.</p>
+          </details>
+          <details class="faq-item">
+            <summary>🎟 Why do some items have a green 🎟 voucher badge and crossed-out price?</summary>
+            <p>Because KageCart tracks the <strong>Final Price after available Shop &amp; Platform vouchers</strong>! The crossed-out number is Shopee's listed price, the green <code>🎟</code> tag shows your voucher savings, and the big bold number is what you'd actually pay.</p>
+          </details>
+          <details class="faq-item">
+            <summary>🎨 What do the green and red alert banners mean?</summary>
+            <p><strong style="color:var(--green);">Green (📉)</strong> means an item in your cart just <strong>dropped in price</strong> or hit your Target Price—time to check out! <strong style="color:var(--red);">Red (📈)</strong> warns you that a seller bumped the price up.</p>
+          </details>
+          <details class="faq-item">
+            <summary>⏱ How do I make price checking 100% hands-free?</summary>
+            <p>Two quick switches: (1) In the <strong>KageCart extension</strong>, set <strong>Auto-Check</strong> to <code>Every 15 min</code>, <code>30 min</code>, or <code>1 hour</code>. (2) On the <strong>KageCart web page</strong>, set the top-bar <strong>↻ Refresh</strong> dropdown to match (`15m`, `30m`, or `60m`). As long as your browser is open and signed into Shopee, prices and alerts update automatically!</p>
+          </details>
+          <details class="faq-item">
+            <summary>🧾 Why does "Full All-Time Orders Sync" take 20–40 seconds?</summary>
+            <p>Because it walks all the way back to your very first Shopee order (even from years ago!) across <strong>In Progress</strong>, <strong>Completed</strong>, <strong>Cancelled</strong>, and <strong>Refunded</strong> tabs—and then automatically backfills exact order dates for older orders. You only need to run Full All-Time Sync once; regular auto-syncs keep new orders up to date in 2 seconds.</p>
+          </details>
+          <details class="faq-item">
+            <summary>🌏 Does it work if I shop on Shopee SG, ID, PH, TH, or VN?</summary>
+            <p><strong>Yes!</strong> KageCart supports <strong>MY (RM)</strong>, <strong>SG (S$)</strong>, <strong>ID (Rp)</strong>, <strong>PH (₱)</strong>, <strong>TH (฿)</strong>, and <strong>VN (₫)</strong> automatically—just pick your region in the extension popup.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <!-- ADMIN PAGE -->
+    <main id="pageAdmin" class="container hidden">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Registered Users</div>
+          <div id="kpiAdminUsers" class="kpi-value">0</div>
+          <div id="kpiAdminActiveUsers" class="kpi-sub">0 active</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Cart Items</div>
+          <div id="kpiAdminItems" class="kpi-value">0</div>
+          <div class="kpi-sub">Across all users</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Synced Orders</div>
+          <div id="kpiAdminOrders" class="kpi-value">0</div>
+          <div id="kpiAdminSyncs" class="kpi-sub">0 total syncs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Database Size</div>
+          <div id="kpiAdminDbSize" class="kpi-value">—</div>
+          <div class="kpi-sub">SQLite (local)</div>
+        </div>
+      </section>
+
+      <section class="admin-bar">
+        <div>
+          <div style="font-weight:700;font-size:15px;">Public Registration</div>
+          <div id="adminRegStatusText" style="font-size:13px;color:var(--text-muted);">Allow new users to create accounts from the login page.</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button id="btnToggleRegistration" class="btn btn-secondary btn-sm" type="button">Loading...</button>
+          <button id="btnAdminCreateUser" class="btn btn-primary btn-sm" type="button">+ Create User</button>
+        </div>
+      </section>
+
+      <section class="items-card">
+        <div class="admin-row admin-header">
+          <div>User</div>
+          <div>Role</div>
+          <div>Status</div>
+          <div>Data</div>
+          <div>Last Sync</div>
+          <div style="text-align: right;">Actions</div>
+        </div>
+        <div id="adminUsersContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: SYNC SETUP (EXTENSION + BOOKMARKLET) -->
+  <div id="modalBookmarklet" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚡ Sync Shopee Cart &amp; Spending</h2>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modalBookmarklet" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Recommended: Companion Chrome/Edge Extension -->
+        <div class="bookmarklet-stage" style="border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, #111827 100%); text-align: left;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+            <div>
+              <span class="tag tag-drop" style="margin-bottom:4px;">Recommended • uBlock-Friendly • Auto-Checks</span>
+              <h3 style="margin:2px 0 0; font-size:16px;">🧩 Companion Chrome / Edge Extension</h3>
+            </div>
+            <a href="/api/extension/download" class="btn btn-primary btn-sm" download="kagecart-extension.zip">⬇ Download Extension (.zip)</a>
+          </div>
+          <p style="margin:0 0 10px; font-size:13px; color:var(--text-secondary);">
+            Runs automatically in the background on a schedule (every 30m–12h), calculates <strong>Final Prices after Shopee Vouchers</strong>, syncs all-time order spending, and works with <strong>uBlock Origin enabled</strong> (zero popups!).
+          </p>
+          <ol class="steps-list" style="margin: 8px 0 0;">
+            <li><span class="step-num">1</span><span>Download and unzip <code>kagecart-extension.zip</code>.</span></li>
+            <li><span class="step-num">2</span><span>Open <code>edge://extensions</code> (or <code>chrome://extensions</code>), turn on <strong>Developer mode</strong>, and click <strong>Load unpacked</strong> → select the unzipped folder.</span></li>
+            <li><span class="step-num">3</span><span>Click the KageCart extension icon, paste your Server URL &amp; Sync Token below, and choose your auto-check interval!</span></li>
+          </ol>
+        </div>
+
+        <div class="field">
+          <label for="bookmarkletServerUrl">App Server URL</label>
+          <div class="token-row">
+            <input id="bookmarkletServerUrl" class="input" type="text">
+            <button id="btnCopyServerUrl" class="btn btn-secondary btn-sm" type="button">Copy</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Your Personal Sync Token</label>
+          <div class="token-row">
+            <div id="syncTokenDisplay" class="code-mono"></div>
+            <button id="btnCopyToken" class="btn btn-secondary btn-sm" type="button">Copy</button>
+            <button id="btnRegenToken" class="btn btn-secondary btn-sm" type="button">Regenerate</button>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted);">Keep this private. Regenerating invalidates older tokens.</div>
+        </div>
+
+        <details style="margin-top: 14px;">
+          <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+            Alternative: 1-Click Bookmarklet (Manual Sync Only)
+          </summary>
+          <div class="bookmarklet-stage" style="margin-top: 10px;">
+            <p style="margin: 0 0 10px; font-size: 13px; color: var(--text-secondary);">
+              Drag onto your Bookmarks Bar and click while on your Shopee Cart page:
+            </p>
+            <a id="bookmarkletLink" class="bookmarklet-pill" href="#" onclick="event.preventDefault(); alert('Drag this button to your Bookmarks Bar, then click it while viewing your Shopee Cart page!');">
+              🛒 Sync Shopee Cart
+            </a>
+            <div style="margin-top: 10px;">
+              <button id="btnCopyBookmarklet" class="btn btn-secondary btn-sm" type="button">Copy Bookmarklet URL</button>
+            </div>
+          </div>
+        </details>
+
+        <details style="margin-top: 10px;">
+          <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+            Manual JSON Import Fallback
+          </summary>
+          <div style="margin-top: 10px;">
+            <textarea id="manualJsonInput" class="textarea" placeholder='{"region":"MY","items":[{"name":"Product Name","price":99.90,"quantity":1}]}'></textarea>
+            <button id="btnImportJson" class="btn btn-secondary btn-sm" style="margin-top: 8px;" type="button">Import JSON</button>
+          </div>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="modalBookmarklet" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD ITEM -->
+  <div id="modalAddItem" class="modal-backdrop hidden">
+    <div class="modal" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2>Add Item to Monitor</h2>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modalAddItem" type="button">✕</button>
+      </div>
+      <form id="addItemForm">
+        <div class="modal-body">
+          <div id="addItemError" class="alert-box alert-error hidden"></div>
+          <div class="field">
+            <label for="addName">Product Name *</label>
+            <input id="addName" class="input" type="text" required placeholder="e.g. Sony WH-1000XM5 Headphones">
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="addPrice">Current Price *</label>
+              <input id="addPrice" class="input" type="number" step="0.01" min="0.01" required placeholder="0.00">
+            </div>
+            <div class="field">
+              <label for="addTarget">Target Price (optional)</label>
+              <input id="addTarget" class="input" type="number" step="0.01" min="0.01" placeholder="Alert below...">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="addRegion">Region</label>
+              <select id="addRegion" class="select">
+                <option value="MY">Malaysia (RM)</option>
+                <option value="SG">Singapore (S$)</option>
+                <option value="ID">Indonesia (Rp)</option>
+                <option value="PH">Philippines (₱)</option>
+                <option value="TH">Thailand (฿)</option>
+                <option value="VN">Vietnam (₫)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="addQty">Quantity</label>
+              <input id="addQty" class="input" type="number" min="1" max="999" value="1">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="addVariation">Variation</label>
+              <input id="addVariation" class="input" type="text" placeholder="e.g. Black / 256GB">
+            </div>
+            <div class="field">
+              <label for="addShop">Shop Name</label>
+              <input id="addShop" class="input" type="text" placeholder="e.g. Official Store">
+            </div>
+          </div>
+          <div class="field">
+            <label for="addUrl">Shopee Product URL</label>
+            <input id="addUrl" class="input" type="url" placeholder="https://shopee.com.my/...">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modalAddItem" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PRICE HISTORY CHART -->
+  <div id="modalHistory" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="historyTitle">Price History</h2>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modalHistory" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="historyMeta" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;"></div>
+        <div class="chart-stats" id="historyStats"></div>
+        <div class="chart-wrap" id="historyChartWrap"></div>
+
+        <form id="quickPriceUpdateForm" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+          <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+            <label for="quickNewPrice">Record New Price</label>
+            <input id="quickNewPrice" class="input" type="number" step="0.01" min="0.01" placeholder="Enter observed price">
+          </div>
+          <button type="submit" class="btn btn-primary">Update Price</button>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <a id="historyOpenShopee" class="btn btn-secondary hidden" target="_blank" rel="noopener">Open on Shopee ↗</a>
+        <button class="btn btn-secondary" data-close-modal="modalHistory" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD PURCHASE -->
+  <div id="modalAddOrder" class="modal-backdrop hidden">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h2>Add Shopee Purchase</h2>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modalAddOrder" type="button">✕</button>
+      </div>
+      <form id="addOrderForm">
+        <div class="modal-body">
+          <div id="addOrderError" class="alert-box alert-error hidden"></div>
+          <div class="field">
+            <label for="ordTitle">Order / Product Summary *</label>
+            <input id="ordTitle" class="input" type="text" required placeholder="e.g. Anker 65W Charger + Cable">
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="ordAmount">Total Paid *</label>
+              <input id="ordAmount" class="input" type="number" step="0.01" min="0.01" required placeholder="0.00">
+            </div>
+            <div class="field">
+              <label for="ordDate">Order Date</label>
+              <input id="ordDate" class="input" type="date">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="ordRegion">Region</label>
+              <select id="ordRegion" class="select">
+                <option value="MY">Malaysia (RM)</option>
+                <option value="SG">Singapore (S$)</option>
+                <option value="ID">Indonesia (Rp)</option>
+                <option value="PH">Philippines (₱)</option>
+                <option value="TH">Thailand (฿)</option>
+                <option value="VN">Vietnam (₫)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ordStatus">Status</label>
+              <select id="ordStatus" class="select">
+                <option value="completed">Completed</option>
+                <option value="in_progress">In Progress / Shipping</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="refunded">Refunded</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="ordShop">Shop Name</label>
+              <input id="ordShop" class="input" type="text" placeholder="e.g. Official Store">
+            </div>
+            <div class="field">
+              <label for="ordItemsCount">Items Count</label>
+              <input id="ordItemsCount" class="input" type="number" min="1" max="999" value="1">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modalAddOrder" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Purchase</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN CREATE USER -->
+  <div id="modalAdminCreateUser" class="modal-backdrop hidden">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h2>Create New User</h2>
+        <button class="btn btn-ghost btn-sm" data-close-modal="modalAdminCreateUser" type="button">✕</button>
+      </div>
+      <form id="adminCreateUserForm">
+        <div class="modal-body">
+          <div id="adminCreateUserError" class="alert-box alert-error hidden"></div>
+          <div class="field">
+            <label for="admEmail">Email *</label>
+            <input id="admEmail" class="input" type="email" required placeholder="e.g. ali@example.com">
+          </div>
+          <div class="field">
+            <label for="admDisplay">Display Name</label>
+            <input id="admDisplay" class="input" type="text" placeholder="e.g. Ali">
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="admPassword">Temporary Password *</label>
+              <input id="admPassword" class="input" type="password" required minlength="6" placeholder="Min 6 characters">
+            </div>
+            <div class="field">
+              <label for="admRegion">Default Region</label>
+              <select id="admRegion" class="select">
+                <option value="MY">Malaysia (MY)</option>
+                <option value="SG">Singapore (SG)</option>
+                <option value="ID">Indonesia (ID)</option>
+                <option value="PH">Philippines (PH)</option>
+                <option value="TH">Thailand (TH)</option>
+                <option value="VN">Vietnam (VN)</option>
+              </select>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);cursor:pointer;">
+            <input id="admIsAdmin" type="checkbox"> Grant Administrator privileges
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modalAdminCreateUser" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ALERTS -->
+  <div id="modalAlerts" class="modal-backdrop hidden">
+    <div class="modal" style="max-width: 560px;">
+      <div class="modal-header">
+        <h2>🔔 Price Alerts</h2>
+        <div style="display: flex; gap: 8px;">
+          <button id="btnMarkAllAlertsModal" class="btn btn-secondary btn-sm" type="button">Mark All Read</button>
+          <button class="btn btn-ghost btn-sm" data-close-modal="modalAlerts" type="button">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="alertsListContainer"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

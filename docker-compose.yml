@@ -1,0 +1,19 @@
+services:
+  kagecart:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kagecart
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3456}:3456"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3456
+      DATA_DIR: /app/data
+      APP_NAME: "${APP_NAME:-KageCart}"
+      SESSION_DAYS: "${SESSION_DAYS:-30}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+    volumes:
+      - ./data:/app/data
