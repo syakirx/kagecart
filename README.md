@@ -44,13 +44,13 @@ The container uses `restart: unless-stopped`, so it automatically restarts after
 
 ## 3. Persistent Data, Backups & Migration
 
-All SQLite data (`cartpulse.db`, `-wal`, `-shm`) is persisted on the host at `./data` (mounted to `/app/data` inside the container).
+All SQLite data (`kagecart.db`, `-wal`, `-shm`) is persisted on the host at `./data` (mounted to `/app/data` inside the container).
 
 - **Volume permissions:** The container runs as the non-root `node` user (`uid 1000`, `gid 1000`). If you pre-create `./data` on Linux as `root`, set ownership so the container can write to it:
   ```bash
   mkdir -p ./data && chown -R 1000:1000 ./data
   ```
-- **Migrating an existing database:** Stop the old instance, copy `cartpulse.db` (and any `cartpulse.db-wal` / `cartpulse.db-shm` files) into `./data/`, ensure `1000:1000` ownership, and run `docker compose up -d`.
+- **Migrating an existing database:** Stop the old instance, copy `kagecart.db` (and any `kagecart.db-wal` / `kagecart.db-shm` files, or legacy `cartpulse.db*` files which auto-migrate on startup) into `./data/`, ensure `1000:1000` ownership, and run `docker compose up -d`.
 - **Backing up:**
   ```bash
   docker compose stop kagecart

@@ -1,5 +1,5 @@
 {
-  "name": "shopee-cart-monitor",
+  "name": "kagecart-monitor",
   "version": "1.0.0",
   "description": "Multi-user Shopee Shopping Cart Price Monitor with 1-click bookmarklet sync, price history charts, and drop alerts.",
   "main": "src/server.js",

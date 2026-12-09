@@ -5,7 +5,17 @@ const { DatabaseSync } = require('node:sqlite');
 const dataDir = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 fs.mkdirSync(dataDir, { recursive: true });
 
-const dbPath = path.join(dataDir, 'cartpulse.db');
+const dbPath = path.join(dataDir, 'kagecart.db');
+const legacyDbPath = path.join(dataDir, 'cartpulse.db');
+if (!fs.existsSync(dbPath) && fs.existsSync(legacyDbPath)) {
+  for (const suffix of ['', '-wal', '-shm']) {
+    const src = `${legacyDbPath}${suffix}`;
+    if (fs.existsSync(src)) {
+      fs.renameSync(src, `${dbPath}${suffix}`);
+    }
+  }
+  console.log('[DB] Migrated legacy cartpulse.db to kagecart.db');
+}
 const db = new DatabaseSync(dbPath);
 
 // Performance and integrity pragmas
