@@ -7,6 +7,16 @@ const { upsertOrdersForUser } = require('./spending');
 
 const router = express.Router();
 
+function sanitizeHttpUrl(raw) {
+  const s = String(raw || '').trim().slice(0, 500);
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (u.protocol === 'http:' || u.protocol === 'https:') return u.toString();
+  } catch (_) {}
+  return '';
+}
+
 function buildExternalKey(item, regionCode) {
   if (item.externalKey && String(item.externalKey).trim()) {
     return String(item.externalKey).trim().slice(0, 160);
@@ -183,8 +193,8 @@ router.post('/sync', (req, res) => {
     const reg = detectRegion(raw.region || raw.domain || fallbackRegion.code);
     const variation = String(raw.variation || '').trim().slice(0, 140);
     const shopName = String(raw.shopName || raw.shop || '').trim().slice(0, 120);
-    const productUrl = String(raw.productUrl || raw.url || '').trim().slice(0, 500);
-    const imageUrl = String(raw.imageUrl || raw.image || '').trim().slice(0, 500);
+    const productUrl = sanitizeHttpUrl(raw.productUrl || raw.url);
+    const imageUrl = sanitizeHttpUrl(raw.imageUrl || raw.image);
     const quantity = Math.max(1, Math.min(999, parseInt(raw.quantity, 10) || 1));
     const externalKey = buildExternalKey({ externalKey: raw.externalKey, name, variation, productUrl }, reg.code);
 
@@ -418,8 +428,8 @@ router.post('/items', requireAuth, (req, res) => {
     String(shopName || '').trim().slice(0, 120),
     reg.code,
     reg.currency,
-    String(productUrl || '').trim().slice(0, 500),
-    String(imageUrl || '').trim().slice(0, 500),
+    sanitizeHttpUrl(productUrl),
+    sanitizeHttpUrl(imageUrl),
     qty,
     price,
     price,

@@ -9,6 +9,44 @@ const SESSION_COOKIE = 'cp_session';
 const SESSION_DAYS = Math.max(1, Number(process.env.SESSION_DAYS) || 30);
 const COOKIE_SECURE = String(process.env.COOKIE_SECURE || 'false').toLowerCase() === 'true';
 
+// Simple in-memory per-IP rate limiter to mitigate brute-force login & signup spam
+function createRateLimiter({ windowMs, max, message }) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    const rec = hits.get(ip);
+    if (!rec || now > rec.resetAt) {
+      hits.set(ip, { count: 1, resetAt: now + windowMs });
+      if (hits.size > 5000) {
+        for (const [k, v] of hits.entries()) {
+          if (now > v.resetAt) hits.delete(k);
+        }
+      }
+      return next();
+    }
+    rec.count += 1;
+    if (rec.count > max) {
+      const retrySec = Math.ceil((rec.resetAt - now) / 1000);
+      res.setHeader('Retry-After', String(retrySec));
+      return res.status(429).json({ error: message });
+    }
+    return next();
+  };
+}
+
+const loginLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many login attempts. Please try again in 15 minutes.'
+});
+
+const registerLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 8,
+  message: 'Too many registration attempts from this IP. Please try again later.'
+});
+
 function generateToken(bytes = 32) {
   return crypto.randomBytes(bytes).toString('hex');
 }
@@ -104,7 +142,7 @@ router.get('/config', (_req, res) => {
 });
 
 // POST /api/auth/register
-router.post('/register', (req, res) => {
+router.post('/register', registerLimiter, (req, res) => {
   if (getSetting('allow_registration', 'true') !== 'true') {
     return res.status(403).json({ error: 'New registrations are currently disabled by the administrator.' });
   }
@@ -153,7 +191,7 @@ router.post('/register', (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', (req, res) => {
+router.post('/login', loginLimiter, (req, res) => {
   const { identifier, username, password } = req.body || {};
   const loginId = String(identifier || username || '').trim();
   const cleanPassword = String(password || '');

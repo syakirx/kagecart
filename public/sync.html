@@ -117,10 +117,13 @@
         desc.textContent = descParts.join(' • ');
 
         if (data.drops && data.drops.length > 0) {
+          const esc = (s) => String(s ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           dropList.classList.remove('hidden');
           dropList.innerHTML = '<strong>🔥 Price Drops Detected:</strong><ul style="margin:6px 0 0 18px;padding:0;">' +
             data.drops.map((d) =>
-              `<li>${d.name} (${d.symbol}${d.oldPrice} → <strong>${d.symbol}${d.newPrice}</strong>, ${d.percentChange}%)</li>`
+              `<li>${esc(d.name)} (${esc(d.symbol)}${esc(d.oldPrice)} → <strong>${esc(d.symbol)}${esc(d.newPrice)}</strong>, ${esc(d.percentChange)}%)</li>`
             ).join('') + '</ul>';
         }
 

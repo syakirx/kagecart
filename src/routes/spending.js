@@ -262,7 +262,9 @@ router.get('/spending/export', requireAuth, (req, res) => {
   });
 
   const esc = (v) => {
-    const s = String(v ?? '');
+    let s = String(v ?? '');
+    // Neutralize CSV formula injection in Excel/Sheets
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
 

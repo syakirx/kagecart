@@ -27,7 +27,7 @@ function renderStatus(data) {
 
 async function loadState() {
   const data = await chrome.storage.local.get({
-    serverUrl: 'http://192.168.69.43:3456',
+    serverUrl: 'http://localhost:3456',
     syncToken: '',
     region: 'MY',
     intervalMinutes: 60,
@@ -40,7 +40,7 @@ async function loadState() {
   $('syncToken').value = data.syncToken;
   $('region').value = data.region;
   $('interval').value = String(data.intervalMinutes);
-  $('openDashLink').href = data.serverUrl || 'http://192.168.69.43:3456';
+  $('openDashLink').href = data.serverUrl || 'http://localhost:3456';
   renderStatus(data);
 }
 
@@ -49,7 +49,7 @@ async function saveConfig() {
   const syncToken = $('syncToken').value.trim();
   const region = $('region').value;
   const intervalMinutes = Number($('interval').value);
-  $('openDashLink').href = serverUrl || 'http://192.168.69.43:3456';
+  $('openDashLink').href = serverUrl || 'http://localhost:3456';
 
   await chrome.runtime.sendMessage({
     type: 'SAVE_CONFIG',

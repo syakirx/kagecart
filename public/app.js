@@ -452,9 +452,12 @@
       }
       const targetTag = item.targetHit ? `<span class="tag tag-target">🎯 Target Hit</span>` : '';
 
-      const thumbHtml = item.imageUrl
-        ? `<img class="thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=thumb>${escapeHtml(item.name.charAt(0).toUpperCase())}</div>'">`
-        : `<div class="thumb">${escapeHtml(item.name.charAt(0).toUpperCase())}</div>`;
+      const rawInit = (item.name || '').trim().charAt(0).toUpperCase();
+      const safeInit = /^[A-Z0-9]$/.test(rawInit) ? rawInit : '•';
+      const safeImg = /^https?:\/\//i.test(item.imageUrl || '') ? item.imageUrl : '';
+      const thumbHtml = safeImg
+        ? `<img class="thumb" src="${escapeHtml(safeImg)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=thumb>${safeInit}</div>'">`
+        : `<div class="thumb">${safeInit}</div>`;
 
       return `
         <div class="item-row" data-item-id="${item.id}">
@@ -607,7 +610,7 @@
       $('quickNewPrice').value = item.currentPrice;
 
       const shopeeBtn = $('historyOpenShopee');
-      if (item.productUrl) {
+      if (item.productUrl && /^https?:\/\//i.test(item.productUrl)) {
         shopeeBtn.href = item.productUrl;
         shopeeBtn.classList.remove('hidden');
       } else {

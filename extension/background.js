@@ -746,7 +746,7 @@ async function waitForTabComplete(tabId, timeoutMs = 20000) {
 
 async function pushOrdersBatchToServer({ region, domain, orders }) {
   const cfg = await chrome.storage.local.get({
-    serverUrl: 'http://192.168.69.43:3456',
+    serverUrl: 'http://localhost:3456',
     syncToken: '',
     region: 'MY'
   });
@@ -1104,7 +1104,7 @@ async function collectAllOrdersViaScrollTab(domain, region) {
 
 async function performSync({ includeCart = true, fullOrders = false } = {}) {
   const cfg = await chrome.storage.local.get({
-    serverUrl: 'http://192.168.69.43:3456',
+    serverUrl: 'http://localhost:3456',
     syncToken: '',
     region: 'MY'
   });
