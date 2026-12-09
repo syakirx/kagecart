@@ -498,13 +498,14 @@ async function fetchShopeeCartAndVouchers(domain, region) {
 async function fetchShopeeOrders(domain, region, maxCompletedPages = 2, onProgress = null) {
   const origin = `https://${domain}`;
 
-  // Prefer executing inside an open Shopee tab so requests have same-origin Referer & full Shopee cookies
+  // Prefer executing inside an open Shopee tab in MAIN world so requests use Shopee's patched fetch()
   const shopeeTabs = await chrome.tabs.query({ url: `https://${domain}/*` });
   if (shopeeTabs.length > 0) {
     try {
-      if (onProgress) onProgress('fetching inside Shopee tab...');
+      if (onProgress) onProgress('fetching recent orders...');
       const [{ result }] = await chrome.scripting.executeScript({
         target: { tabId: shopeeTabs[0].id },
+        world: 'MAIN',
         func: async (reg, maxPagesArg) => {
           const scaleP = (raw) => {
             const n = Number(raw || 0);
@@ -525,12 +526,13 @@ async function fetchShopeeOrders(domain, region, maxCompletedPages = 2, onProgre
 
               const statusText = String(
                 (entry.status && entry.status.list_view_status_label && entry.status.list_view_status_label.text) ||
+                (entry.status && entry.status.header_text) ||
                 entry.list_type_str ||
                 fallbackStatus
               ).toLowerCase();
               let st = fallbackStatus;
-              if (statusText.includes('cancel')) st = 'cancelled';
-              else if (statusText.includes('refund') || statusText.includes('return')) st = 'refunded';
+              if (statusText.includes('cancel') || statusText.includes('batal')) st = 'cancelled';
+              else if (statusText.includes('refund') || statusText.includes('return') || statusText.includes('pulang')) st = 'refunded';
               else if (statusText.includes('complet') || statusText.includes('selesai')) st = 'completed';
 
               const cards = ic.order_list_cards || [];
@@ -572,42 +574,31 @@ async function fetchShopeeOrders(domain, region, maxCompletedPages = 2, onProgre
 
           async function pull(endpoint, listType, statusLabel, maxP) {
             let offset = 0;
-            let emptyStreak = 0;
             for (let p = 0; p < maxP; p++) {
               try {
-                const qs = listType !== null
-                  ? `limit=20&list_type=${listType}&offset=${offset}`
-                  : `limit=20&offset=${offset}`;
-                const r = await fetch(`${endpoint}?${qs}`, { credentials: 'include' });
+                const qs = `limit=20&list_type=${listType}&offset=${offset}`;
+                const r = await window.fetch(`${endpoint}?${qs}`, { credentials: 'include' });
                 if (!r.ok) break;
                 const j = await r.json();
                 const data = (j && j.data) || {};
                 const list = data.details_list || (data.order_data && data.order_data.details_list) || [];
                 if (!list.length) break;
-
-                const added = ingest(list, statusLabel);
+                ingest(list, statusLabel);
                 const nextOff = typeof data.next_offset === 'number' ? data.next_offset : -1;
                 if (nextOff === -1) break;
-                if (added === 0) {
-                  emptyStreak++;
-                  if (emptyStreak >= 2) break;
-                } else {
-                  emptyStreak = 0;
-                }
                 offset = nextOff > offset ? nextOff : offset + list.length;
-                await new Promise((res) => setTimeout(res, 140));
+                await new Promise((res) => setTimeout(res, 120));
               } catch (_) {
                 break;
               }
             }
           }
 
+          await pull('/api/v4/order/get_order_list', 7, 'in_progress', 1);
+          await pull('/api/v4/order/get_order_list', 8, 'in_progress', 1);
+          await pull('/api/v4/order/get_order_list', 4, 'cancelled', 1);
+          await pull('/api/v4/order/get_order_list', 9, 'refunded', 1);
           await pull('/api/v4/order/get_order_list', 3, 'completed', maxPagesArg);
-          if (maxPagesArg > 5) {
-            await pull('/api/v4/order/get_all_order_and_checkout_list', null, 'completed', maxPagesArg);
-          }
-          await pull('/api/v4/order/get_order_list', 8, 'in_progress', maxPagesArg > 5 ? 10 : 2);
-          await pull('/api/v4/order/get_order_list', 7, 'in_progress', maxPagesArg > 5 ? 5 : 1);
           return orders;
         },
         args: [region, maxCompletedPages]
@@ -616,7 +607,7 @@ async function fetchShopeeOrders(domain, region, maxCompletedPages = 2, onProgre
         return result;
       }
     } catch (err) {
-      console.warn('[CartPulse] In-tab order fetch failed, falling back:', err);
+      console.warn('[KageCart] In-tab order fetch failed, falling back:', err);
     }
   }
 
