@@ -80,8 +80,8 @@ docker compose restart
 # Stop and remove container (keeps ./data intact)
 docker compose down
 
-# Rebuild after code updates from parent directory
-./sync-from-root.sh
+# Rebuild after pulling updates
+git pull
 docker compose up -d --build
 ```
 
